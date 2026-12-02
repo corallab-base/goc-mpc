@@ -723,32 +723,6 @@ wheels = [
 ]
 
 [[package]]
-name = "fast-ntfields"
-version = "0.1.0"
-source = { editable = "../fast-ntfields" }
-dependencies = [
-    { name = "ntfields", marker = "python_full_version >= '3.12'" },
-    { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "torch", marker = "python_full_version >= '3.12'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "ntfields", editable = "../ntfields" },
-    { name = "numpy" },
-    { name = "torch" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "matplotlib", specifier = ">=3.11.2" },
-    { name = "ntfields", extras = ["arm", "cli", "gt"], editable = "../ntfields" },
-    { name = "pytest", specifier = ">=9.2.0" },
-    { name = "ruff", specifier = ">=0.17.3" },
-    { name = "torch-tensorrt", specifier = ">=2.14.0" },
-]
-
-[[package]]
 name = "filelock"
 version = "4.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -875,9 +849,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-fast-ntfields = [
-    { name = "fast-ntfields", marker = "python_full_version >= '3.12'" },
-]
 ntfields = [
     { name = "ntfields", marker = "python_full_version >= '3.11'" },
 ]
@@ -885,16 +856,15 @@ ntfields = [
 [package.metadata]
 requires-dist = [
     { name = "drake", specifier = ">=1.43.0,<2" },
-    { name = "fast-ntfields", marker = "python_full_version >= '3.12' and extra == 'fast-ntfields'", editable = "../fast-ntfields" },
     { name = "imageio", extras = ["ffmpeg"], specifier = ">=2.33.0,<3.0.0" },
     { name = "jax", specifier = ">=0.4.30" },
     { name = "meshcat", specifier = ">=0.3.2,<0.4.0" },
     { name = "mujoco", specifier = ">=3.3.5,<4.0.0" },
-    { name = "ntfields", marker = "python_full_version >= '3.11' and extra == 'ntfields'", editable = "../ntfields" },
+    { name = "ntfields", marker = "python_full_version >= '3.11' and extra == 'ntfields'", git = "https://github.com/corallab-base/ntfields.git?branch=main" },
     { name = "numpy", specifier = ">=2.2.6" },
     { name = "viser", specifier = ">=1.1.0" },
 ]
-provides-extras = ["ntfields", "fast-ntfields"]
+provides-extras = ["ntfields"]
 
 [[package]]
 name = "h5py"
@@ -1967,37 +1937,12 @@ wheels = [
 [[package]]
 name = "ntfields"
 version = "0.1.0.dev0"
-source = { editable = "../ntfields" }
+source = { git = "https://github.com/corallab-base/ntfields.git?branch=main#3ae990aa24022e519b2d70f794d9efe5e7bce433" }
 dependencies = [
     { name = "h5py", marker = "python_full_version >= '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "torch", marker = "python_full_version >= '3.11'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "h5py", specifier = ">=3.10" },
-    { name = "numpy", specifier = ">=1.26" },
-    { name = "pytorch-kinematics", marker = "extra == 'arm'", specifier = ">=0.7" },
-    { name = "scikit-fmm", marker = "extra == 'gt'", specifier = ">=2024.5.29" },
-    { name = "scipy", marker = "extra == 'gt'", specifier = ">=1.11" },
-    { name = "torch", specifier = ">=2.4" },
-    { name = "torch-tensorrt", marker = "python_full_version >= '3.12' and extra == 'tensorrt'", specifier = ">=2.14,<2.15" },
-    { name = "tyro", marker = "extra == 'cli'", specifier = ">=0.9" },
-]
-provides-extras = ["arm", "cli", "gt", "tensorrt"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "matplotlib", specifier = ">=3.11.2" },
-    { name = "pyright", specifier = ">=1.1.400" },
-    { name = "pytest", specifier = ">=8.3" },
-    { name = "pytorch-kinematics", specifier = ">=0.7" },
-    { name = "ruff", specifier = ">=0.14" },
-    { name = "scikit-fmm", specifier = ">=2024.5.29" },
-    { name = "scipy", specifier = ">=1.11" },
-    { name = "tyro", specifier = ">=0.9" },
 ]
 
 [[package]]

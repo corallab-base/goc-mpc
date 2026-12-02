@@ -30,11 +30,7 @@ unlike the old coarse/traced split, which only enforced them approximately
 (against the coarse per-edge time budget, not the refined per-segment one).
 
 Every segment of a solve is known once the waypoints are, so all of them are
-planned before any is timed, each field's segments in one batch. The `mppi`
-planner runs on `fast_ntfields`' CUDA planner (`fast_ntfields.plan.mppi_batch`)
-when it is installed and supports the field (one loaded from a TD-NTFields
-checkpoint), and otherwise, with a warning, on `ntfields.plan.mppi` one
-segment at a time.
+planned before any is timed, one at a time by an `ntfields.plan` planner.
 
 With `path_reuse_tolerance` set, planned segments are cached per (agent,
 goal node) and reused by later solves: a segment between two nodes when both
@@ -59,12 +55,10 @@ at rest. `last_schedule` holds the last one. An agent with a park pose
 `include_park`): one more motion, committed just after its last node's (an
 idle agent's with the first motion), with no ordering, dwell or completion.
 
-`ntfields` and `fast_ntfields` are optional dependencies (the `ntfields` and
-`fast-ntfields` extras), imported only when some agent has a field.
+`ntfields` is an optional dependency (the `ntfields` extra), imported only
+when some agent has a field.
 """
 
-import functools
-import warnings
 from collections.abc import Callable, Mapping, Sequence
 
 import numpy as np
@@ -308,33 +302,6 @@ def _interpolate_trailing(lead, start, goal, torus=None):
     return np.concatenate([lead, trailing], axis=1)
 
 
-@functools.cache
-def _fast_ntfields_plan():
-    """`fast_ntfields.plan`, or None (with a warning) if fast_ntfields is not
-    installed."""
-    try:
-        from fast_ntfields import plan
-    except ImportError as e:
-        warnings.warn(f"fast_ntfields is not available ({e}); planning mppi segments with "
-                      "ntfields.plan.mppi, one at a time", stacklevel=3)
-        return None
-    return plan
-
-
-def _fast_mppi_batch(field):
-    """`fast_ntfields.plan.mppi_batch` if it can plan on `field`, else None
-    (with a warning)."""
-    plan = _fast_ntfields_plan()
-    if plan is None:
-        return None
-    if not plan.supports(field):
-        warnings.warn(f"fast_ntfields cannot plan on this {type(field).__name__} (not loaded from a TD-NTFields "
-                      "checkpoint); planning its mppi segments with ntfields.plan.mppi, one at a time",
-                      stacklevel=3)
-        return None
-    return plan.mppi_batch
-
-
 class TracedTimingMPC:
 
     def __init__(
@@ -343,8 +310,7 @@ class TracedTimingMPC:
             splines,
             # Per-agent `AgentField`, or None for a straight segment: each
             # segment is planned by an `ntfields` planner
-            # (`ntfields.plan.PLANNERS`; `mppi` on fast_ntfields when it is
-            # installed, see the module docstring).
+            # (`ntfields.plan.PLANNERS`).
             fields: Sequence[AgentField | None],
             time_cost: float = 1.0,
             time_cost2: float = 0.0,
@@ -503,36 +469,6 @@ class TracedTimingMPC:
         # fill_cubic_splines(splines, x0, v0), delegated straight to
         # self._timing below.
         self._timing = GraphTimingMPC(graph, list(splines), *cost_args)
-        self._build_fast_planners()
-
-    def _build_fast_planners(self):
-        """Builds, before any solve, every fast_ntfields MPPI planner a solve
-        can use: fast_ntfields keeps one per power-of-two batch size, so one
-        per power of two up to every segment the field's agents can have (one
-        per graph node each), each built by planning that many segments from
-        the field's center to itself."""
-        import torch
-
-        agents_per_field = {}
-        for spec in self.fields:
-            if spec is None:
-                continue
-            planner = self.planner or getattr(getattr(spec.field, "method", None), "default_planner", "mppi")
-            if planner == "mppi":
-                agents_per_field.setdefault(id(spec.field), [spec.field, 0])[1] += 1
-        for field, n_agents in agents_per_field.values():
-            fast = _fast_mppi_batch(field)
-            if fast is None:
-                continue
-            bounds = field.problem.env.bounds.detach().to(device=field.device, dtype=torch.float32)
-            center = bounds.mean(dim=1)
-            n_max = max(1, n_agents * self.graph.structure.num_nodes)
-            n = 1
-            while True:
-                fast(field, center.expand(n, -1), center.expand(n, -1), **self.planner_kwargs)
-                if n >= n_max:
-                    break
-                n *= 2
 
     def plan_segment(self, agent, start, goal):
         """`start` -> `goal` (this agent's full rows) through its `AgentField`
@@ -543,8 +479,7 @@ class TracedTimingMPC:
         """Each `(agent, start, goal)` of `segments` (the agent's full rows)
         planned through that agent's `AgentField`: the leading columns in
         field coordinates by the `ntfields` planner, mapped back, endpoints
-        exact, trailing columns interpolated. Segments on the same field are
-        planned together. An agent with a segment planner gets its path
+        exact, trailing columns interpolated. An agent with a segment planner gets its path
         instead; an agent with neither gets the straight segment."""
         segments = [(agent, np.asarray(start, dtype=float), np.asarray(goal, dtype=float))
                     for agent, start, goal in segments]
@@ -600,11 +535,7 @@ class TracedTimingMPC:
                                      dtype=torch.float32, device=field.device)
             goals = torch.as_tensor(np.stack([to_field(sp, segments[k][2]) for sp, k in zip(specs, ks)]),
                                     dtype=torch.float32, device=field.device)
-            fast = _fast_mppi_batch(field) if planner == "mppi" else None
-            if fast is not None:
-                results = fast(field, starts, goals, **self.planner_kwargs)
-            else:
-                results = [PLANNERS[planner](field, s, g, **self.planner_kwargs) for s, g in zip(starts, goals)]
+            results = [PLANNERS[planner](field, s, g, **self.planner_kwargs) for s, g in zip(starts, goals)]
             for k, spec, result in zip(ks, specs, results):
                 traced[k] = self._map_back(spec, segments[k][1], segments[k][2], result,
                                            self._torus[segments[k][0]])

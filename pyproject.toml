@@ -20,16 +20,13 @@ dependencies = [
 [project.optional-dependencies]
 # TracedTimingMPC(fields=...): segments planned through ntfields Fields.
 ntfields = ["ntfields; python_version >= '3.11'"]
-# The mppi planner on fast_ntfields' CUDA planner (TracedTimingMPC).
-fast-ntfields = ["fast-ntfields; python_version >= '3.12'"]
 
 [build-system]
 requires = ["py-build-cmake~=0.4.3"]
 build-backend = "py_build_cmake.build"
 
 [tool.uv.sources]
-ntfields = { path = "../ntfields", editable = true }
-fast-ntfields = { path = "../fast-ntfields", editable = true }
+ntfields = { git = "https://github.com/corallab-base/ntfields.git", branch = "main" }
 
 [tool.py-build-cmake.module]
 name = "goc_mpc"
