@@ -10,6 +10,7 @@
 #include <vamp/vector.hh>
 
 #include "vamp_robots/ur5e_2f85.hh"
+#include "vamp_robots/ur5e_weld_gun.hh"
 
 namespace {
 
@@ -274,9 +275,10 @@ public:
 
 }  // namespace
 
-std::vector<std::string> VampRobot::Names() { return {"ur5e_2f85"}; }
+std::vector<std::string> VampRobot::Names() { return {"ur5e_2f85", "ur5e_weld_gun"}; }
 
 std::unique_ptr<VampRobot> VampRobot::Make(const std::string& name) {
 	if (name == "ur5e_2f85") return std::make_unique<Kernel<vamp::robots::UR5e2F85>>();
+	if (name == "ur5e_weld_gun") return std::make_unique<Kernel<vamp::robots::UR5eWeldGun>>();
 	throw std::invalid_argument("VampRobot: no compiled robot \"" + name + "\"");
 }
