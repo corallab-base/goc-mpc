@@ -54,7 +54,10 @@ result is stored as the solution
 (`GraphTimingMPC.set_dense_solution`). The schedule is kept: `advance`
 continues it (GraphOfConstraintsMPC does on cycles whose plan stands, under
 a `ReplanPolicy`), each later solve schedules anew from the current state,
-at rest. `last_schedule` holds the last one.
+at rest. `last_schedule` holds the last one. An agent with a park pose
+(`set_agent_park`) ends its motions there (`get_agent_paths`'
+`include_park`): one more motion, committed just after its last node's (an
+idle agent's with the first motion), with no ordering, dwell or completion.
 
 `ntfields` and `fast_ntfields` are optional dependencies (the `ntfields` and
 `fast-ntfields` extras), imported only when some agent has a field.
@@ -69,6 +72,7 @@ import numpy as np
 from .fields import AgentField
 from ._ext.configuration_spline import BlockType
 from .goc_mpc import GraphOfConstraints, GraphTimingMPC
+from .prioritized import park_arrivals, path_goals
 
 
 def _trim_trailing_duplicates(path, eps=1e-9):
@@ -683,28 +687,27 @@ class TracedTimingMPC:
         # the same call GraphTimingMPC.solve makes internally -- directly,
         # instead of running a full separate coarse GraphTimingMPC.solve()
         # first (this class's original design; see module docstring).
+        # The prioritized schedule also takes each agent's park pose, if it
+        # has one, as its path's last entry (get_agent_paths' include_park).
         _parents, agent_nodes, agent_interactions = self.graph.get_agent_paths(
-            remaining_vertices, var_assignments, t_by_node)
+            remaining_vertices, var_assignments, t_by_node, include_park=self.schedule == "prioritized")
         interactions = list(agent_interactions)
 
         agent_segments = []
         agent_offsets = self.graph.agent_col_offsets
         self.last_planned_segments = self.last_reused_segments = 0
+        x0s = [np.asarray(x0[agent_offsets[i]:agent_offsets[i + 1]]) for i in range(self.graph.num_agents)]
+        agent_nodes = [[int(v) for v in nodes] for nodes in agent_nodes]
+        # get_agent_paths resolves WHICH nodes and their order, not their
+        # positions: each node's from `waypoints`, a park entry's its pose.
+        agent_goals = path_goals(self.graph, waypoints, agent_nodes, x0s)
         for i in range(self.graph.num_agents):
-            lo, hi = agent_offsets[i], agent_offsets[i + 1]
-            x0_i = np.asarray(x0[lo:hi])
             node_ids_i = agent_nodes[i]
-            # get_agent_paths resolves WHICH real nodes/order, not their
-            # positions -- look those up from `waypoints` ourselves, the
-            # same indexing build_graph_timing_problem's wps_i uses.
             if len(node_ids_i) == 0:
-                wps_i = np.zeros((0, hi - lo))
+                wps_i = np.zeros((0, agent_offsets[i + 1] - agent_offsets[i]))
             else:
-                wps_i = np.asarray([
-                    waypoints[node, lo:hi]
-                    for node in node_ids_i
-                ])
-            agent_segments.append(self._agent_segments(x0_i, wps_i) if len(node_ids_i) else [])
+                wps_i = np.asarray(agent_goals[i])
+            agent_segments.append(self._agent_segments(x0s[i], wps_i) if len(node_ids_i) else [])
 
         # The first `planned_segments` of each agent's segments are planned
         # (or taken from the cache); the rest stay straight between their
@@ -797,7 +800,8 @@ class TracedTimingMPC:
 
         graph = self.graph
         offsets = graph.agent_col_offsets
-        owned = {int(v) for nodes in agent_nodes for v in nodes}
+        # Graph nodes only: park entries (ids <= -2) have no orderings or dwell.
+        owned = {int(v) for nodes in agent_nodes for v in nodes if v >= 0}
         min_tau = dict(graph.edge_min_tau_map)
 
         def separation(u, v):
@@ -814,7 +818,8 @@ class TracedTimingMPC:
         together = {}
         for a, nodes in enumerate(agent_nodes):
             for v in nodes:
-                together.setdefault(int(v), set()).add((a, int(v)))
+                if v >= 0:
+                    together.setdefault(int(v), set()).add((a, int(v)))
         groups = [g for g in together.values() if len(g) > 1]
         for it in interactions:
             if it.node_u < 0 or it.node_v < 0:
@@ -823,10 +828,11 @@ class TracedTimingMPC:
                 groups.append({(it.agent_i, int(it.node_u)), (it.agent_j, int(it.node_v))})
             elif it.type == AgentInteraction.Type.LESS_THAN and int(it.node_v) in owned:
                 into.setdefault(int(it.node_v), []).append((int(it.node_u), separation(it.node_u, it.node_v)))
-        rank = {int(v): k for nodes in agent_nodes for k, v in enumerate(nodes)}
+        rank = {int(v): k for nodes in agent_nodes for k, v in enumerate(nodes) if v >= 0}
         t_by_node = np.asarray(t_by_node, dtype=float)
         arrival = ({v: float(t_by_node[v]) for v in owned} if len(t_by_node) > max(owned, default=-1)
                    else {v: float(k) for v, k in rank.items()})
+        arrival.update(park_arrivals(agent_nodes, arrival))
         done = {}
         for us in into.values():
             for u, _sep in us:
@@ -871,7 +877,7 @@ class TracedTimingMPC:
             wps.append(np.stack([k.q for k in ahead]))
             vs.append(np.stack([k.v for k in ahead[:-1]]) if len(ahead) > 1 else np.zeros((0, dim)))
             deltas.append(np.diff(np.array([self._elapsed] + [k.t for k in ahead])))
-            ids.append([k.node for k in ahead])
+            ids.append([max(k.node, -1) for k in ahead])  # a park entry: a synthetic row
         self._v_now = np.concatenate(v_now)
         self._timing.set_dense_solution(wps, vs, deltas, ids, self._var_assignments)
 

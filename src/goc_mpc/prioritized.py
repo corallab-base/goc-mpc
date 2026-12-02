@@ -119,3 +119,49 @@ def prioritize(x0s, agent_nodes, goals, free_paths, planners, *, graph, checker,
     knots = [[Knot(k.t, np.array(k.q), np.array(k.v), k.node) for k in agent] for agent in result.knots]
     motions = [(m.agent, m.node, m.start, m.end, m.kind) for m in result.motions]
     return Schedule(knots, motions, result.blocked or None, result.state)
+
+
+def path_goals(graph, waypoints, agent_nodes, x0s, park_tolerance=1e-2):
+    """Per agent, the configurations of the entries of its path
+    (`get_agent_paths`' `agent_nodes`, maybe with `include_park`): a graph
+    node's row of `waypoints` (its columns), a park entry
+    (`GraphOfConstraints.is_park_node`) its `agent_park` pose. A park entry
+    whose pose the agent's configuration before it (its last node's, or
+    `x0s[a]`) is within `park_tolerance` of (largest joint difference) is
+    dropped, from `agent_nodes` too. Returns the goals; `agent_nodes` is
+    edited in place."""
+    from ._ext.goc_mpc import GraphOfConstraints
+
+    offsets = graph.agent_col_offsets
+    goals = []
+    for a, nodes in enumerate(agent_nodes):
+        lo, hi = offsets[a], offsets[a + 1]
+        mine = []
+        for v in list(nodes):
+            if GraphOfConstraints.is_park_node(v):
+                q = np.asarray(graph.agent_park[a][0], dtype=float)
+                before = mine[-1] if mine else np.asarray(x0s[a], dtype=float)
+                if np.max(np.abs(q - before)) <= park_tolerance:
+                    nodes.remove(v)
+                    continue
+                mine.append(q)
+            else:
+                mine.append(np.asarray(waypoints[v, lo:hi], dtype=float))
+        goals.append(mine)
+    return goals
+
+
+def park_arrivals(agent_nodes, arrival):
+    """Arrival times (the commit order) for the agents' park entries: just
+    after the agent's last node, or with no other node with the first
+    arrival of all (so an idle agent leaves its start early)."""
+    from ._ext.goc_mpc import GraphOfConstraints
+
+    first = min(arrival.values(), default=0.0)
+    out = {}
+    for nodes in agent_nodes:
+        parks = [v for v in nodes if GraphOfConstraints.is_park_node(v)]
+        real = [arrival[v] for v in nodes if v >= 0 and v in arrival]
+        for v in parks:
+            out[v] = max(real) + 1e-6 if real else first
+    return out

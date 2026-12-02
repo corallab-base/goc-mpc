@@ -769,7 +769,8 @@ std::tuple<std::vector<std::optional<int>>,
 	   std::vector<struct AgentInteraction>> GraphOfConstraints::get_agent_paths(
 		   const std::vector<int>& remaining_vertices,
 		   const Eigen::VectorXi& var_assignments,
-		   const Eigen::VectorXd& t_by_node) const {
+		   const Eigen::VectorXd& t_by_node,
+		   bool include_park) const {
 	const InducedSubgraphView<py::object> sg = InducedSubgraphView<py::object>(
 		structure, remaining_vertices);
 
@@ -939,6 +940,10 @@ std::tuple<std::vector<std::optional<int>>,
 	// duplicated.
 	agent_interactions = GraphOfConstraints::reindex_agent_interactions(
 		std::move(agent_interactions), agent_nodes);
+
+	// Last, so no interaction's depth moves.
+	if (include_park)
+		for (const auto& [agent, park] : agent_park) agent_nodes.at(agent).push_back(park_node(agent));
 
 	return std::make_tuple(parents, agent_nodes, agent_interactions);
 }

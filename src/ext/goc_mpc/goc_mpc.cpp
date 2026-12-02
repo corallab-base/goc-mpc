@@ -299,7 +299,11 @@ void init_submodule_goc_mpc(py::module_& m) {
 		.def("get_phi_ids", &GraphOfConstraints::get_phi_ids)
 		.def("get_next_edge_phis", &GraphOfConstraints::get_next_edge_phis)
 		.def("get_agent_paths", &GraphOfConstraints::get_agent_paths,
-		     py::arg("remaining_vertices"), py::arg("var_assignments"), py::arg("t_by_node"))
+		     py::arg("remaining_vertices"), py::arg("var_assignments"), py::arg("t_by_node"),
+		     py::arg("include_park") = false)
+		.def_static("park_node", &GraphOfConstraints::park_node, py::arg("agent"))
+		.def_static("is_park_node", &GraphOfConstraints::is_park_node, py::arg("node"))
+		.def_static("park_node_agent", &GraphOfConstraints::park_node_agent, py::arg("node"))
 		.def_static("reindex_agent_interactions", &GraphOfConstraints::reindex_agent_interactions,
 		     py::arg("agent_interactions"), py::arg("agent_node_ids"))
 		.def("evaluate_phi", &GraphOfConstraints::evaluate_phi)

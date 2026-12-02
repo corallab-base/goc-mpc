@@ -857,13 +857,23 @@ struct GraphOfConstraints {
 	// `t_by_node` (the waypoint MPC's resolved per-node arrival-time
 	// estimate) orders each agent's own node list; pass an empty vector to
 	// fall back to BFS/topological order (e.g. before any waypoint solve
-	// has produced timings yet).
+	// has produced timings yet). With `include_park`, each agent with a park
+	// pose (set_agent_park) ends its path at it: one more entry, its
+	// park_node(agent), which is no graph node (no constraints, orderings,
+	// dwell or completion; its configuration is agent_park's).
 	std::tuple<std::vector<std::optional<int>>,
 		   std::vector<std::vector<int>>,
 		   std::vector<struct AgentInteraction>> get_agent_paths(
 			   const std::vector<int>& remaining_vertices,
 			   const Eigen::VectorXi& var_assignments,
-			   const Eigen::VectorXd& t_by_node) const;
+			   const Eigen::VectorXd& t_by_node,
+			   bool include_park = false) const;
+
+	// The sentinel id of `agent`'s park pose in get_agent_paths' paths:
+	// -2 - agent (one per agent, below -1, the id of a synthetic row).
+	static int park_node(int agent) { return -2 - agent; }
+	static bool is_park_node(int node) { return node <= -2; }
+	static int park_node_agent(int node) { return -2 - node; }
 
 	std::map<std::pair<int, int>, int> get_next_edge_phis(const std::vector<int> completed_vertices) const;
 
