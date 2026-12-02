@@ -18,6 +18,11 @@
 // A motion whose fallback can't be planned (or whose goal isn't clear of
 // the parked agents) waits for another agent's motion to be committed first.
 //
+// A call can continue an earlier one (`prior`: the state its result
+// returned) with further motions: they are committed after the prior's, as
+// one call over both would have. A motion ordered after a remaining node
+// left out of the call (`unscheduled`) waits for it.
+//
 // Motions that must arrive together (`together`: agents meeting at a shared
 // node, as for a handoff, or nodes constrained to equal times) are committed
 // as one group, at the earliest arrival every member can make: a member that
@@ -39,6 +44,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -63,12 +69,28 @@ struct ScheduledMotion {
 	std::string kind;
 };
 
-struct PrioritizedScheduleResult {
-	// Per agent its knots, from its current configuration (t = 0, at rest).
+// Where a schedule stands after its committed motions, to continue it with
+// more: per agent its knots, its motions' start and end times and when it
+// may leave its last node; each node's arrival; and the (a, b) windows a
+// pair's gap isn't checked in.
+struct PrioritizedState {
 	std::vector<std::vector<ScheduleKnot>> knots;
+	std::vector<std::vector<double>> bounds;
+	std::vector<double> ready;
+	std::map<int, double> arrived;
+	std::map<std::pair<int, int>, std::vector<std::pair<double, double>>> exempt;
+};
+
+struct PrioritizedScheduleResult {
+	// Per agent its knots, from its current configuration (t = 0, at rest),
+	// or continuing the prior's.
+	std::vector<std::vector<ScheduleKnot>> knots;
+	// The motions this call committed.
 	std::vector<ScheduledMotion> motions;
 	// Why no further motion could be committed, empty when all were.
 	std::string blocked;
+	// Where the schedule stands after them (a later call's `prior`).
+	PrioritizedState state;
 };
 
 struct PrioritizedProblem {
@@ -90,6 +112,12 @@ struct PrioritizedProblem {
 	// When a node no longer remaining was reached (s, relative to now: <= 0);
 	// one not listed was reached now.
 	std::map<int, double> done;
+	// Remaining nodes left out of this call: a motion ordered after one
+	// waits for it.
+	std::set<int> unscheduled;
+	// The schedule to continue (its motions stay committed and x0s is
+	// unused), or nullopt to start from x0s at rest.
+	std::optional<PrioritizedState> prior;
 };
 
 struct PrioritizedOptions {

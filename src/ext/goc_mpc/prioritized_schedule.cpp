@@ -115,11 +115,32 @@ PrioritizedScheduleResult PrioritizedSchedule(const PrioritizedProblem& problem,
 		throw std::invalid_argument("PrioritizedSchedule: expected one entry per agent");
 	PrioritizedScheduleResult result;
 	auto& tl = result.knots;
-	for (int a = 0; a < n; ++a) tl.push_back({{0.0, problem.x0s[a], Eigen::VectorXd::Zero(problem.x0s[a].size()), -1}});
 	std::vector<std::vector<double>> bounds(n);
 	std::vector<double> ready(n, 0.0);
-	std::vector<size_t> idx(n, 0);
 	std::map<int, double> arrived;
+	// (a, b) -> windows their gap isn't checked in.
+	std::map<std::pair<int, int>, std::vector<std::pair<double, double>>> exempt;
+	if (problem.prior) {
+		const PrioritizedState& prior = *problem.prior;
+		if (static_cast<int>(prior.knots.size()) != n || static_cast<int>(prior.bounds.size()) != n ||
+		    static_cast<int>(prior.ready.size()) != n)
+			throw std::invalid_argument("PrioritizedSchedule: the prior state has a different agent count");
+		for (const auto& knots : prior.knots)
+			if (knots.empty()) throw std::invalid_argument("PrioritizedSchedule: the prior state has an empty timeline");
+		tl = prior.knots;
+		bounds = prior.bounds;
+		ready = prior.ready;
+		arrived = prior.arrived;
+		exempt = prior.exempt;
+	} else {
+		for (int a = 0; a < n; ++a)
+			tl.push_back({{0.0, problem.x0s[a], Eigen::VectorXd::Zero(problem.x0s[a].size()), -1}});
+	}
+	auto finish = [&]() -> PrioritizedScheduleResult& {
+		result.state = {tl, bounds, ready, arrived, exempt};
+		return result;
+	};
+	std::vector<size_t> idx(n, 0);
 	std::set<int> pending;
 	for (const auto& nodes : problem.agent_nodes) pending.insert(nodes.begin(), nodes.end());
 	std::map<std::pair<int, int>, std::vector<std::pair<int, int>>> group_of;
@@ -129,8 +150,6 @@ PrioritizedScheduleResult PrioritizedSchedule(const PrioritizedProblem& problem,
 		members.erase(std::unique(members.begin(), members.end()), members.end());
 		for (const auto& m : members) group_of[m] = members;
 	}
-	// (a, b) -> windows their gap isn't checked in.
-	std::map<std::pair<int, int>, std::vector<std::pair<double, double>>> exempt;
 
 	auto dwell = [&](int v) {
 		const auto it = problem.dwell.find(v);
@@ -270,6 +289,12 @@ PrioritizedScheduleResult PrioritizedSchedule(const PrioritizedProblem& problem,
 							break;
 						}
 						t_min = std::max(t_min, it->second + sep);
+					} else if (const auto it = arrived.find(u); it != arrived.end()) {
+						// Committed by the prior.
+						t_min = std::max(t_min, it->second + sep);
+					} else if (problem.unscheduled.contains(u)) {
+						waiting = true;
+						break;
 					} else {
 						const auto it = problem.done.find(u);
 						t_min = std::max(t_min, (it == problem.done.end() ? 0.0 : it->second) + sep);
@@ -413,8 +438,8 @@ PrioritizedScheduleResult PrioritizedSchedule(const PrioritizedProblem& problem,
 			std::string blocked;
 			for (size_t k = 0; k < why.size(); ++k) blocked += (k ? "; " : "") + why[k];
 			result.blocked = blocked.empty() ? "no motion could be committed" : blocked;
-			return result;
+			return finish();
 		}
 	}
-	return result;
+	return finish();
 }

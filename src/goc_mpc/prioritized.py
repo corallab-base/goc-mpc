@@ -68,11 +68,13 @@ class Schedule:
     motions: list
     #: Why no motion could be committed, when one couldn't (else None).
     blocked: str | None = None
+    #: Where the schedule stands after its motions (`prioritize(prior=...)`).
+    state: object = None
 
 
 def prioritize(x0s, agent_nodes, goals, free_paths, planners, *, graph, checker, arrival, into, dwell, vmax,
                together=(), done=None, clear_margin=0.01, check_dt=0.02, min_dt=0.02, sync_window=1.0,
-               blend=1e-4, min_hold=0.0) -> Schedule:
+               blend=1e-4, min_hold=0.0, unscheduled=(), prior=None) -> Schedule:
     """The prioritized schedule (see the module docstring).
 
     x0s: per agent its current configuration. agent_nodes: per agent its
@@ -87,7 +89,11 @@ def prioritize(x0s, agent_nodes, goals, free_paths, planners, *, graph, checker,
     together: groups of (agent, node) reached at the same time. done: {node:
     when a node no longer remaining was reached (s, relative to now: <= 0)};
     one not listed was reached now. min_hold: the least time (s) an agent
-    stays at a node it reaches, its dwell if longer."""
+    stays at a node it reaches, its dwell if longer. unscheduled: remaining
+    nodes left out of this call (a motion ordered after one waits). prior: an
+    earlier call's `Schedule.state` to continue: its motions stay committed,
+    the knots continue its, `x0s` is unused, and the returned `motions` are
+    only this call's."""
     from ._ext.goc_mpc import prioritized_schedule
 
     def plan_around(agent, start, goal, parked):
@@ -108,7 +114,8 @@ def prioritize(x0s, agent_nodes, goals, free_paths, planners, *, graph, checker,
         [sorted((int(a), int(v)) for a, v in group) for group in together],
         {int(v): float(t) for v, t in (done or {}).items()},
         graph, checker, plan_around, clear_around, vmax=vmax, clear_margin=clear_margin, check_dt=check_dt,
-        min_dt=min_dt, sync_window=sync_window, blend=blend, min_hold=min_hold)
+        min_dt=min_dt, sync_window=sync_window, blend=blend, min_hold=min_hold,
+        unscheduled={int(v) for v in unscheduled}, prior=prior)
     knots = [[Knot(k.t, np.array(k.q), np.array(k.v), k.node) for k in agent] for agent in result.knots]
     motions = [(m.agent, m.node, m.start, m.end, m.kind) for m in result.motions]
-    return Schedule(knots, motions, result.blocked or None)
+    return Schedule(knots, motions, result.blocked or None, result.state)

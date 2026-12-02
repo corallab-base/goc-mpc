@@ -726,10 +726,16 @@ void init_submodule_goc_mpc(py::module_& m) {
                 .def_readonly("start", &ScheduledMotion::start)
                 .def_readonly("end", &ScheduledMotion::end)
                 .def_readonly("kind", &ScheduledMotion::kind);
+        py::class_<PrioritizedState>(goc_mpc, "PrioritizedState")
+                .def_readonly("knots", &PrioritizedState::knots)
+                .def_readonly("bounds", &PrioritizedState::bounds)
+                .def_readonly("ready", &PrioritizedState::ready)
+                .def_readonly("arrived", &PrioritizedState::arrived);
         py::class_<PrioritizedScheduleResult>(goc_mpc, "PrioritizedScheduleResult")
                 .def_readonly("knots", &PrioritizedScheduleResult::knots)
                 .def_readonly("motions", &PrioritizedScheduleResult::motions)
-                .def_readonly("blocked", &PrioritizedScheduleResult::blocked);
+                .def_readonly("blocked", &PrioritizedScheduleResult::blocked)
+                .def_readonly("state", &PrioritizedScheduleResult::state);
         // The prioritized schedule (prioritized_schedule.hpp); goc_mpc.prioritized.prioritize wraps it.
         goc_mpc.def(
                 "prioritized_schedule",
@@ -740,10 +746,12 @@ void init_submodule_goc_mpc(py::module_& m) {
                    std::vector<std::vector<std::pair<int, int>>> together, std::map<int, double> done,
                    const GraphOfConstraints& graph, const CollisionChecker& checker, PlanAround plan_around,
                    ClearAround clear_around, double vmax, double clear_margin, double check_dt, double min_dt,
-                   double sync_window, double blend, double min_hold) {
+                   double sync_window, double blend, double min_hold, std::set<int> unscheduled,
+                   std::optional<PrioritizedState> prior) {
                         PrioritizedProblem problem{std::move(x0s),   std::move(agent_nodes), std::move(goals),
                                                    std::move(free_paths), std::move(arrival), std::move(into),
-                                                   std::move(dwell), std::move(together),  std::move(done)};
+                                                   std::move(dwell), std::move(together),  std::move(done),
+                                                   std::move(unscheduled), std::move(prior)};
                         return PrioritizedSchedule(problem, graph, checker, plan_around, clear_around,
                                                    {vmax, clear_margin, check_dt, min_dt, sync_window, blend, min_hold});
                 },
@@ -751,7 +759,8 @@ void init_submodule_goc_mpc(py::module_& m) {
                 py::arg("into"), py::arg("dwell"), py::arg("together"), py::arg("done"), py::arg("graph"),
                 py::arg("checker"), py::arg("plan_around"), py::arg("clear_around"), py::arg("vmax") = 1.0,
                 py::arg("clear_margin") = 0.01, py::arg("check_dt") = 0.02, py::arg("min_dt") = 0.02,
-                py::arg("sync_window") = 1.0, py::arg("blend") = 1e-4, py::arg("min_hold") = 0.0);
+                py::arg("sync_window") = 1.0, py::arg("blend") = 1e-4, py::arg("min_hold") = 0.0,
+                py::arg("unscheduled") = std::set<int>{}, py::arg("prior") = std::nullopt);
         py::enum_<LocalNLPSolver>(goc_mpc, "LocalNLPSolver")
                 .value("kPenalizedLM", LocalNLPSolver::kPenalizedLM)
                 .value("kProxQPLM", LocalNLPSolver::kProxQPLM)
