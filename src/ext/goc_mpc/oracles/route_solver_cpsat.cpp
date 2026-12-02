@@ -145,8 +145,10 @@ RouteInstanceSolution SolveRouteInstanceCpSat(const RouteInstance& in, const Rou
 	// nodes it visits, skipping the rest; a used arc moves time forward.
 	std::vector<std::vector<sat::BoolVar>> z(n_A);
 	// Per agent and routing index: whether it visits it, and whether it is
-	// its last stop (the arc into the sink).
+	// its last stop (the arc into the sink) with the time from its arrival
+	// there to its arrival at park (dwell plus travel; with a park pose).
 	std::vector<std::map<int, sat::BoolVar>> visits(n_A), last(n_A);
+	std::vector<std::map<int, int64_t>> last_duration(n_A);
 	// Per agent and routing index: its arcs out to other stops (not the sink).
 	std::vector<std::map<int, std::vector<std::pair<int, sat::BoolVar>>>> next(n_A);
 	sat::LinearExpr total;
@@ -166,17 +168,15 @@ RouteInstanceSolution SolveRouteInstanceCpSat(const RouteInstance& in, const Rou
 			const sat::BoolVar lit = m.NewBoolVar();
 			z[j].push_back(lit);
 			circuit.AddArc(circuit_node.at(arc.a), circuit_node.at(arc.b), lit);
-			if (arc.b == sink) last[j].emplace(arc.a, lit);
-			else next[j][arc.a].push_back({arc.b, lit});
 			const int64_t duration =
 				std::max<int64_t>(arc.b == sink ? 0 : 1, ticks(in.step(arc.a, arc.b, arc.length)));
+			if (arc.b == sink) last[j].emplace(arc.a, lit), last_duration[j].emplace(arc.a, ticks(in.dwell[arc.a] + arc.length));
+			else next[j][arc.a].push_back({arc.b, lit});
 			m.AddGreaterOrEqual(t[arc.b], t[arc.a] + duration).OnlyEnforceIf(lit);
 			route_time += sat::LinearExpr::Term(lit, duration);
 			arcs_out[arc.a].push_back(lit);
 			arcs_in[arc.b].push_back(lit);
-			if (arc.b != sink) {
-				total += sat::LinearExpr::Term(lit, ticks(arc.length));
-			}
+			if (arc.b != sink) total += sat::LinearExpr::Term(lit, ticks(arc.length));
 		}
 		for (int ri = 1; ri < sink; ++ri) {
 			const sat::BoolVar visit = b.sum_literal(visiting[ri]);
@@ -210,7 +210,9 @@ RouteInstanceSolution SolveRouteInstanceCpSat(const RouteInstance& in, const Rou
 	for (const RouteGuard& g : in.forbidden) m.AddBoolAnd({b.guard(g).Not()});
 
 	// Occupancy: per conflict both agents visit, one of them first, its
-	// occupancy over before the other's starts (so it can't be its last stop).
+	// occupancy over before the other's starts. As its agent's last stop, it
+	// ends when the agent reaches its park pose, or without one never (so it
+	// can't be the last stop).
 	std::vector<sat::BoolVar> first;  // per conflict: a's u first
 	auto visit_of = [&](int j, int ri) -> std::optional<sat::BoolVar> {
 		if (ri == 0) return m.TrueVar();
@@ -236,13 +238,22 @@ RouteInstanceSolution SolveRouteInstanceCpSat(const RouteInstance& in, const Rou
 				m.AddGreaterOrEqual(t[c.v], t[w] + 1).OnlyEnforceIf({x, lit, *vb, h});
 			for (const auto& [w, lit] : next[c.b][c.v])
 				m.AddGreaterOrEqual(t[c.u], t[w] + 1).OnlyEnforceIf({x.Not(), lit, *va, h});
+			// After its last stop, at its arrival at park.
+			if (in.parks(c.a))
+				if (const auto l = last[c.a].find(c.u); l != last[c.a].end())
+					m.AddGreaterOrEqual(t[c.v], t[c.u] + last_duration[c.a].at(c.u) + 1)
+						.OnlyEnforceIf({x, l->second, *vb, h});
+			if (in.parks(c.b))
+				if (const auto l = last[c.b].find(c.v); l != last[c.b].end())
+					m.AddGreaterOrEqual(t[c.u], t[c.v] + last_duration[c.b].at(c.v) + 1)
+						.OnlyEnforceIf({x.Not(), l->second, *va, h});
 		} else {
 			m.AddGreaterOrEqual(t[c.v], t[c.u] + ticks(in.dwell[c.u])).OnlyEnforceIf({x, *va, *vb, h});
 			m.AddGreaterOrEqual(t[c.u], t[c.v] + ticks(in.dwell[c.v])).OnlyEnforceIf({x.Not(), *va, *vb, h});
 		}
-		if (const auto l = last[c.a].find(c.u); l != last[c.a].end())
+		if (const auto l = last[c.a].find(c.u); l != last[c.a].end() && !in.parks(c.a))
 			m.AddBoolOr({x.Not(), l->second.Not()}).OnlyEnforceIf(both);
-		if (const auto l = last[c.b].find(c.v); l != last[c.b].end())
+		if (const auto l = last[c.b].find(c.v); l != last[c.b].end() && !in.parks(c.b))
 			m.AddBoolOr({x, l->second.Not()}).OnlyEnforceIf(both);
 	}
 	if (in.occupancy_assumptions && !holds.empty()) m.AddAssumptions(holds);
@@ -346,8 +357,17 @@ RouteInstanceSolution SolveRouteInstanceCpSat(const RouteInstance& in, const Rou
 		if (!both) continue;
 		const bool a_first = out.occupancy_first.back() == 1;
 		const int j1 = a_first ? c.a : c.b, r1 = a_first ? c.u : c.v, r2 = a_first ? c.v : c.u;
-		if (in.occupancy_until_next) out.occupancy_orders.push_back({after(j1, r1), r2, in.min_step, false, {}});
-		else out.occupancy_orders.push_back({r1, r2, in.dwell[r1], false, {}});
+		const int w = after(j1, r1);
+		if (in.occupancy_until_next && w == sink && in.parks(j1)) {
+			// After r1, j1 goes to park: r2 after its arrival there.
+			const auto len = std::find_if(in.arcs[j1].begin(), in.arcs[j1].end(),
+						      [&](const RouteArc& arc) { return arc.a == r1 && arc.b == sink; });
+			out.occupancy_orders.push_back({r1, r2, in.dwell[r1] + len->length + in.min_step, false, {}});
+		} else if (in.occupancy_until_next) {
+			out.occupancy_orders.push_back({w, r2, in.min_step, false, {}});
+		} else {
+			out.occupancy_orders.push_back({r1, r2, in.dwell[r1], false, {}});
+		}
 	}
 	out.times = EarliestTimes(in, out.routes, applies, out.occupancy_orders);
 	return out;

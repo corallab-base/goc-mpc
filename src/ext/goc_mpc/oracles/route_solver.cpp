@@ -278,16 +278,22 @@ RouteSolution SolveRoutes(const GraphOfConstraints& graph, const InitialGuess& g
 		if (r1 >= 0 && r2 >= 0) in.distinct_rows.push_back({r1, r2});
 	}
 
-	// Per agent: arcs between the nodes it can visit, each priced (arcs into
-	// the sink cost nothing).
+	// Per agent: arcs between the nodes it can visit, each priced; an arc
+	// into the sink is the travel to the agent's park pose (set_agent_park),
+	// or costs nothing without one.
 	in.arcs.assign(n_A, {});
+	in.park.assign(n_A, false);
 	for (int j = 0; j < n_A; ++j) {
 		const int d = graph.robot_ambient_dim(j);
 		const Eigen::VectorXd start = x0.segment(graph.agent_col_offset(j), d);
+		const auto park = graph.agent_park.find(j);
+		in.park[j] = park != graph.agent_park.end();
 		std::vector<int> can;  // routing indices of nodes the agent may visit
 		for (int sg = 0; sg < n_V; ++sg)
 			if (q[sg][j].size() > 0) can.push_back(sg + 1);
-		auto config = [&](int ri) -> const Eigen::VectorXd& { return ri == 0 ? start : q[ri - 1][j]; };
+		auto config = [&](int ri) -> const Eigen::VectorXd& {
+			return ri == 0 ? start : ri == sink ? park->second.first : q[ri - 1][j];
+		};
 		std::vector<int> tails = can, heads = can;
 		tails.insert(tails.begin(), 0);
 		heads.push_back(sink);
@@ -298,7 +304,7 @@ RouteSolution SolveRoutes(const GraphOfConstraints& graph, const InitialGuess& g
 		// Every priced arc's cost in one call.
 		std::vector<int> priced;
 		for (size_t k = 0; k < mine.size(); ++k)
-			if (mine[k].b != sink) priced.push_back(static_cast<int>(k));
+			if (mine[k].b != sink || in.park[j]) priced.push_back(static_cast<int>(k));
 		if (!priced.empty()) {
 			Eigen::MatrixXd from(priced.size(), d), to(priced.size(), d);
 			for (size_t r = 0; r < priced.size(); ++r) {
@@ -466,7 +472,8 @@ RouteSolution SolveRoutes(const GraphOfConstraints& graph, const InitialGuess& g
 			order.first_node = in.node_of[a_first ? c.u : c.v];
 			order.second_agent = a_first ? c.b : c.a;
 			order.second_node = in.node_of[a_first ? c.v : c.u];
-			order.first_next_node = options.occupancy_until_next ? in.node_of[o.u] : -1;
+			// -1: the first's occupancy ends when its agent reaches its park pose.
+			order.first_next_node = options.occupancy_until_next && o.u != (a_first ? c.u : c.v) ? in.node_of[o.u] : -1;
 			order.separation = o.separation;
 			out.occupancy_orders.push_back(order);
 		}
@@ -577,7 +584,7 @@ RouteSolution SolveRoutes(const GraphOfConstraints& graph, const InitialGuess& g
 				const RouteArc& arc = mine[k];
 				out_flow[arc.a] += Expression(Z[j](k));
 				in_flow[arc.b] += Expression(Z[j](k));
-				total += arc.length * Z[j](k);
+				if (arc.b != sink) total += arc.length * Z[j](k);
 				prog.AddLinearConstraint(Expression(t(arc.b)) - Expression(t(arc.a)) - in.step(arc.a, arc.b, arc.length) +
 								 M * (1.0 - Z[j](k)),
 							 0.0, kInf);

@@ -48,12 +48,13 @@ struct RouteSolverOptions {
 	// Node occupancy (>= 0: on): two agents' configurations at different
 	// nodes whose collision spheres come closer than this (meters) occupy
 	// them at disjoint times; an agent occupies a node from its arrival
-	// through its dwell, and its last node until the end. SolveRoutes needs
-	// a collision checker for it; CP-SAT only.
+	// through its dwell, and its last node until it reaches its park pose
+	// (none: until the end). SolveRoutes needs a collision checker for it;
+	// CP-SAT only.
 	double occupancy_margin = -1.0;
 	// Occupancy until the next arrival instead: an agent occupies a node
 	// (and its start, the depot, from 0) until it arrives at its next one,
-	// so the transit counts as still there; the later of two conflicting
+	// or at its park pose, so the transit counts as still there; the later of two conflicting
 	// occupancies starts at least one min_step after the earlier ends.
 	// Executing the routes one motion at a time, in the order of their
 	// arrival times, then never waits on a conflict.
@@ -87,7 +88,11 @@ struct RouteGuard {
 
 struct RouteArc {
 	int a = 0, b = 0;    // routing indices
-	double length = 0.0;  // the arc's cost (0 into the sink)
+	// The arc's cost; into the sink, the travel to the agent's park pose (0
+	// without one: the agent stays at its last stop), which only ends its
+	// last stop's occupancy: the task is done before the agents park, so it
+	// adds to no route's time or cost.
+	double length = 0.0;
 };
 
 // t(v) >= t(u) + separation, always or while the guard holds.
@@ -100,9 +105,10 @@ struct RouteOrdering {
 
 // Agent a at routing index u and agent b at v occupy them at disjoint
 // times: [t(u), t(u) + dwell(u)] and [t(v), t(v) + dwell(v)], or with
-// occupancy_until_next each until its agent's next arrival; each through the
-// end when it is its agent's last stop. u = 0: a's start (the depot), which
-// then goes first.
+// occupancy_until_next each until its agent's next arrival; when it is its
+// agent's last stop, until the agent reaches its park pose (park), or
+// without one through the end. u = 0: a's start (the depot), which then
+// goes first.
 struct RouteConflict {
 	int a = 0, u = 0, b = 0, v = 0;
 };
@@ -124,6 +130,10 @@ struct RouteInstance {
 	// A used arc's duration is its dwell plus at least min_step (into the
 	// sink: the dwell alone), so zero-cost arcs still order their stops.
 	double min_step = 1e-3;
+	// Per agent: whether its route ends at its park pose (the arc into the
+	// sink its travel there), which conflicts with no other agent's
+	// configuration. Empty: no agent's does.
+	std::vector<bool> park;
 	// Bounds every timestamp.
 	double horizon = 1.0;
 
@@ -155,6 +165,7 @@ struct RouteInstance {
 	double length_weight = 0.0;
 
 	double step(int a, int b, double length) const;
+	bool parks(int agent) const { return agent < static_cast<int>(park.size()) && park[agent]; }
 };
 
 // A starting routing: per group, an option (-1: none), and per agent, its

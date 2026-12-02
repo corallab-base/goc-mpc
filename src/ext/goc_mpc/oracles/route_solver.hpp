@@ -24,7 +24,9 @@ struct GraphOfConstraints;
 // agent visits each node. Each (node, agent) an option places has one
 // configuration, the first option's that has the agent there. Per agent, a
 // route runs from the depot (its x0 configuration) through exactly the
-// nodes it visits (arc binaries, flow conservation), ending at a free sink. A
+// nodes it visits (arc binaries, flow conservation), ending at a sink: the
+// agent's park pose (set_agent_park), assumed to conflict with no other
+// agent's configuration, or without one a free end where it stays. A
 // timestamp per node, shared by every agent visiting it, schedules the
 // routes in the arcs' cost units (travel time under a travel-time arc cost):
 // a used arc a -> b puts t(b) at least the node dwell at a
@@ -32,9 +34,10 @@ struct GraphOfConstraints;
 // orderings u -> v (hard, and conditional through the shared routing
 // helpers) puts t(v) at least u's dwell plus the edge's minimum time delta
 // (add_edge_min_tau_constraint) after t(u). Each agent's route costs the sum
-// of its arcs' costs (arcs into the sink cost nothing); the objective is the
-// sum over agents, or with min_max the makespan (the sink's timestamp, waits
-// included) plus length_weight times the sum.
+// of its arcs' costs (arcs into the sink cost nothing: the travel to park
+// only ends the last stop's occupancy); the objective is the sum over agents,
+// or with min_max the makespan (the sink's timestamp, waits included) plus
+// length_weight times the sum.
 //
 // CP-SAT (route_solver_cpsat.cpp) takes the problem as a RouteInstance: a
 // circuit per agent, times in integer ticks of the minimum step, reified
@@ -46,7 +49,9 @@ struct GraphOfConstraints;
 // arrives at second_node: their configurations there conflict
 // (RouteSolverOptions::occupancy_margin). Leaving is its arrival plus the
 // node's dwell, or with occupancy_until_next its arrival at
-// first_next_node; second_node's arrival is at least `separation` later.
+// first_next_node (-1: at its park pose, `separation` then counted from its
+// arrival at first_node); second_node's arrival is at least `separation`
+// later.
 struct OccupancyOrder {
 	int first_agent = -1, first_node = -1, second_agent = -1, second_node = -1;
 	int first_next_node = -1;
