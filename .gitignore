@@ -1,2 +1,5 @@
 __pycache__/
 .py-build-cmake_cache/
+# Committed despite a global .envrc ignore; personal overrides go in .envrc.local
+!.envrc
+.envrc.local
