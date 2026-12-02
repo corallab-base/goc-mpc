@@ -28,8 +28,8 @@ requires = ["py-build-cmake~=0.4.3"]
 build-backend = "py_build_cmake.build"
 
 [tool.uv.sources]
-ntfields = { path = "/home/tassos/phd/software/ntfields", editable = true }
-fast-ntfields = { path = "/home/tassos/phd/software/fast-ntfields", editable = true }
+ntfields = { path = "../ntfields", editable = true }
+fast-ntfields = { path = "../fast-ntfields", editable = true }
 
 [tool.py-build-cmake.module]
 name = "goc_mpc"
