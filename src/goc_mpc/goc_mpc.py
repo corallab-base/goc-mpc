@@ -1132,7 +1132,11 @@ class GraphOfConstraintsMPC():
         self._prev_spline_time = 0.0
         self._has_prior_spline = False
         self.remaining_phases = list(range(self.graph.structure.num_nodes))
+        self.completed_phases = set()
         self.node_completion_times = {}
+        # Release every variable a completed node committed (_maybe_commit).
+        for node in self.remaining_phases:
+            self._maybe_clear_commit(node)
         self._hold_nominal_offsets = {}
         self.last_cycle_tier = None
         self._unplanned_change = None
