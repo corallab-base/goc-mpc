@@ -590,68 +590,6 @@ wheels = [
 ]
 
 [[package]]
-name = "drake"
-version = "1.51.1"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version == '3.11.*' and sys_platform == 'win32'",
-    "python_full_version == '3.11.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.11.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version < '3.11'",
-]
-dependencies = [
-    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "matplotlib", version = "3.11.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "mosek", marker = "python_full_version < '3.12' and platform_machine != 'aarch64'" },
-    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "pydot", marker = "python_full_version < '3.12'" },
-    { name = "pyyaml", marker = "python_full_version < '3.12'" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/7e/d4dc9ae0426104b54e2d4c973320938e7f5fd1232f0fce473475293a26c4/drake-1.51.1-cp310-cp310-manylinux_2_34_x86_64.whl", hash = "sha256:26dad57cad2bebe619c9f0a29e1c6aa59f1e15b98c462e5343bd4ee03e187ff9", size = 42040260, upload-time = "2026-03-11T22:32:25.217Z" },
-    { url = "https://files.pythonhosted.org/packages/b2/4e/fa153e912ae09e1d014b9f230e86ad38ded4751ff2f80658ff83cf5e3d4d/drake-1.51.1-cp311-cp311-manylinux_2_34_x86_64.whl", hash = "sha256:ce2a9df43194e447a85556f96593d7de79891eec16bf48b406c5ce5d1de93270", size = 42073853, upload-time = "2026-03-11T22:32:30.49Z" },
-    { url = "https://files.pythonhosted.org/packages/a4/ff/2ab72034a435cf40ee7afd461a5f03823b8c77a6db365e22c605328ebc70/drake-1.51.1-cp312-cp312-manylinux_2_34_x86_64.whl", hash = "sha256:e088355e02199adf06b77ae5ea68ee3168fce441577bf2ae55e3e1d4bfe60b37", size = 41987092, upload-time = "2026-03-11T22:32:33.975Z" },
-    { url = "https://files.pythonhosted.org/packages/99/c7/30568268f8b2dba8e87656e188725bc0364ea8fa13d81f59c61b830e8d5f/drake-1.51.1-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:4d6a43e9c0f0c2665bedbbcf8bf4b23266208e694babc0e4de5bb90534b75242", size = 34407467, upload-time = "2026-03-11T22:32:40.987Z" },
-    { url = "https://files.pythonhosted.org/packages/f0/6e/231aa6758c0a7b26e3d0e2a2041cdb5120dbdfa2486a7361399d7a645ea7/drake-1.51.1-cp313-cp313-manylinux_2_34_x86_64.whl", hash = "sha256:ceb42ebba446f4025622c2d7ef52ebf3a69845fdd2a341ae8d04d2ee3899b132", size = 41994067, upload-time = "2026-03-11T22:32:44.452Z" },
-    { url = "https://files.pythonhosted.org/packages/80/27/eb936ab7278cd4ee191ba60b8f6b8f499b048ed53293c039948bfc68b815/drake-1.51.1-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:9844ff99992a391c2b5c5e81a91fc5105fcfa3e7c57be9aab78a1e4fe0e1f80c", size = 34440885, upload-time = "2026-03-11T22:32:48.579Z" },
-    { url = "https://files.pythonhosted.org/packages/f5/d5/8d7ab4bf7224f3fafabeaeeaa03bd798406a04eeeaad85a931aa4e09c15d/drake-1.51.1-cp314-cp314-manylinux_2_34_x86_64.whl", hash = "sha256:195e871c91a6b75ebb37d4decd92b67997f968d80c62fb23e9f14487ac1ba908", size = 42064003, upload-time = "2026-03-11T22:32:53.152Z" },
-]
-
-[[package]]
-name = "drake"
-version = "1.54.0"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.14' and sys_platform == 'win32'",
-    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.12.*' and sys_platform == 'win32'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-]
-dependencies = [
-    { name = "matplotlib", version = "3.11.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "mosek", marker = "python_full_version >= '3.12' and python_full_version < '3.15' and platform_machine != 'aarch64'" },
-    { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "pydot", marker = "python_full_version >= '3.12'" },
-    { name = "pyyaml", marker = "python_full_version >= '3.12'" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/fd/fe/f6da9574354fef0f8225eef67ccb326ca6fac2054cccacac48deb1e80b24/drake-1.54.0-cp312-cp312-manylinux_2_34_aarch64.whl", hash = "sha256:81a31caeef1ac1f39b8054cd4a40418bea86fec5600595c6b867998341cb274a", size = 40930391, upload-time = "2026-06-12T17:46:41.142Z" },
-    { url = "https://files.pythonhosted.org/packages/fd/0b/0fe059947dfcd9fec1ac0853be9a35fe0af75b2f73db7dce0ad5daff7def/drake-1.54.0-cp312-cp312-manylinux_2_34_x86_64.whl", hash = "sha256:822d55effe8ccc9b7ffe594a02ab149c3df13fa7f7afaa488ef8f9796b683fc4", size = 43616491, upload-time = "2026-06-12T17:46:45.115Z" },
-    { url = "https://files.pythonhosted.org/packages/b8/1d/643714ab980519a1909b36428f4abc650def445ebfcf73b44efb9d71c2ec/drake-1.54.0-cp313-cp313-macosx_15_0_arm64.whl", hash = "sha256:5cdc474791dd89d51b49e4665a0a4743e1e8fe11e18ddc9cacf62d3e365d13ef", size = 34226682, upload-time = "2026-06-12T17:46:48.407Z" },
-    { url = "https://files.pythonhosted.org/packages/e4/a3/f302076ed31b8faa5b9ca35f1de27e11ba29106afcef2638d1b267c3eaec/drake-1.54.0-cp313-cp313-manylinux_2_34_aarch64.whl", hash = "sha256:65047e8cff3f1baf6bee4d251587198bfa0af06bc31114c2a4b401c1226279d8", size = 40931777, upload-time = "2026-06-12T17:46:51.728Z" },
-    { url = "https://files.pythonhosted.org/packages/00/e9/1ba2331b2ccbbe11d998fae9017c8f233c3ac5a625b3ec64445d701ad7d7/drake-1.54.0-cp313-cp313-manylinux_2_34_x86_64.whl", hash = "sha256:6be8079083318245229a192a98a3a382c1ac448aa195a7e22e7826d5507c5105", size = 43613781, upload-time = "2026-06-12T17:46:54.947Z" },
-    { url = "https://files.pythonhosted.org/packages/5a/15/d0cd9c2c334104dbd46c8815862de37db636a76e3869babd7f5c21e0d404/drake-1.54.0-cp314-cp314-macosx_15_0_arm64.whl", hash = "sha256:d31475df4b32636806ff2924a05d1a3971c004cb5410dfbace9dde2b9e18f277", size = 34262422, upload-time = "2026-06-12T17:46:58.198Z" },
-    { url = "https://files.pythonhosted.org/packages/d4/be/79354e7f9753fe2ad6ec582943b7fe3742eecd9a5a56feece919e6a6f3c8/drake-1.54.0-cp314-cp314-manylinux_2_34_aarch64.whl", hash = "sha256:f29b0ec5f6251bfd3bb3b673232038ab5e57c227ed47d688a1ae815d324129c9", size = 40988949, upload-time = "2026-06-12T17:47:01.617Z" },
-    { url = "https://files.pythonhosted.org/packages/95/f6/f03ddd35b4db72dd87d941fbdd0c2fafa3782ec865443afeb6a492b3fbf3/drake-1.54.0-cp314-cp314-manylinux_2_34_x86_64.whl", hash = "sha256:84454a3250ea226fcebb06b5b43afca25605fe26d3fee31b7cea9d2d37b53cf3", size = 43706759, upload-time = "2026-06-12T17:47:04.895Z" },
-]
-
-[[package]]
 name = "etils"
 version = "1.13.0"
 source = { registry = "https://pypi.org/simple" }
@@ -834,17 +772,19 @@ name = "goc-mpc"
 version = "0.9.2"
 source = { editable = "." }
 dependencies = [
-    { name = "drake", version = "1.51.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "drake", version = "1.54.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "imageio", extra = ["ffmpeg"] },
     { name = "jax", version = "0.6.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "jax", version = "0.10.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "jax", version = "0.11.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "matplotlib", version = "3.11.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "meshcat" },
     { name = "mujoco" },
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pydot" },
+    { name = "pyyaml" },
     { name = "viser" },
 ]
 
@@ -855,13 +795,15 @@ ntfields = [
 
 [package.metadata]
 requires-dist = [
-    { name = "drake", specifier = ">=1.43.0,<2" },
     { name = "imageio", extras = ["ffmpeg"], specifier = ">=2.33.0,<3.0.0" },
     { name = "jax", specifier = ">=0.4.30" },
+    { name = "matplotlib" },
     { name = "meshcat", specifier = ">=0.3.2,<0.4.0" },
     { name = "mujoco", specifier = ">=3.3.5,<4.0.0" },
     { name = "ntfields", marker = "python_full_version >= '3.11' and extra == 'ntfields'", git = "https://github.com/corallab-base/ntfields.git?branch=main" },
     { name = "numpy", specifier = ">=2.2.6" },
+    { name = "pydot" },
+    { name = "pyyaml" },
     { name = "viser", specifier = ">=1.1.0" },
 ]
 provides-extras = ["ntfields"]
@@ -1774,22 +1716,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/79/2b/a826ba18d2179a56e144aef69e57fb2ab7c464ef0b2111940ee8a3a223a2/ml_dtypes-0.5.4-cp314-cp314t-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0d2ffd05a2575b1519dc928c0b93c06339eb67173ff53acb00724502cda231cf", size = 5366332, upload-time = "2025-11-17T22:32:21.193Z" },
     { url = "https://files.pythonhosted.org/packages/84/44/f4d18446eacb20ea11e82f133ea8f86e2bf2891785b67d9da8d0ab0ef525/ml_dtypes-0.5.4-cp314-cp314t-win_amd64.whl", hash = "sha256:4381fe2f2452a2d7589689693d3162e876b3ddb0a832cde7a414f8e1adf7eab1", size = 236612, upload-time = "2025-11-17T22:32:22.579Z" },
     { url = "https://files.pythonhosted.org/packages/ad/3f/3d42e9a78fe5edf792a83c074b13b9b770092a4fbf3462872f4303135f09/ml_dtypes-0.5.4-cp314-cp314t-win_arm64.whl", hash = "sha256:11942cbf2cf92157db91e5022633c0d9474d4dfd813a909383bd23ce828a4b7d", size = 168825, upload-time = "2025-11-17T22:32:23.766Z" },
-]
-
-[[package]]
-name = "mosek"
-version = "11.1.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
-    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
-    { name = "numpy", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/04/76/895d637c7e0561fd0c630049680fe616cb279e0050597d8731b7c3da426f/mosek-11.1.2-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:c56a776188951b9028b47f9e814eb21ac0c8b44b564baf8c584277c9f61a4277", size = 8791845, upload-time = "2026-01-07T08:21:55.876Z" },
-    { url = "https://files.pythonhosted.org/packages/c3/e9/253e759e6e00b9cfbb4e95e7fe079b0e971b3c81c75f059bf2c2be3216e9/mosek-11.1.2-cp39-abi3-manylinux2014_x86_64.whl", hash = "sha256:5c3566d2a603d94a1773bcd27097c8390dba1d9a1543534f3527deb56f1d0a55", size = 15359313, upload-time = "2026-01-07T08:22:00.805Z" },
-    { url = "https://files.pythonhosted.org/packages/41/ea/17bb932e0d307c31de685ba817a3cba822e2757a9810e7cc516778c2baa3/mosek-11.1.2-cp39-abi3-manylinux_2_27_aarch64.whl", hash = "sha256:67c13d56a9b7adf2670e4ed6fb62aa92560ae2ff1050f6e756d0d3f82c42c19f", size = 11073007, upload-time = "2026-01-07T08:22:03.118Z" },
-    { url = "https://files.pythonhosted.org/packages/f2/67/6f2b6e544cf5e284c7f0baebffbc82b55e7db5b7ed5d711b621fa965d4df/mosek-11.1.2-cp39-abi3-win_amd64.whl", hash = "sha256:ad81cfd53af508db89241c7869ddce7ceaae13ef057f7b98007d57dccbb63c92", size = 11191977, upload-time = "2026-01-07T08:22:05.845Z" },
 ]
 
 [[package]]
